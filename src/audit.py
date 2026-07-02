@@ -32,7 +32,6 @@ def log(
             datetime.now(timezone.utc).isoformat(timespec="seconds"),
         ),
     )
-    db.conn.commit()
 
 
 def recent(db: Database, limit: int = 10) -> list[dict[str, Any]]:

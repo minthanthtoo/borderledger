@@ -33,7 +33,8 @@ def partner_net_positions(db: Database) -> list[dict[str, object]]:
         """
         SELECT p.id, p.name, m.currency, m.amount
         FROM partners p
-        JOIN accounts a ON a.id = p.account_id
+        JOIN partner_accounts pa ON pa.partner_id = p.id
+        JOIN accounts a ON a.id = pa.account_id
         JOIN movements m ON m.account_id = a.id AND m.status = 'confirmed'
         ORDER BY p.name
         """
@@ -44,3 +45,20 @@ def partner_net_positions(db: Database) -> list[dict[str, object]]:
         current = totals.setdefault(key, {"id": row["id"], "name": row["name"], "currency": row["currency"], "amount": Decimal("0")})
         current["amount"] = current["amount"] + Decimal(row["amount"])
     return list(totals.values())
+
+
+def partner_position_labels(db: Database) -> list[str]:
+    labels = []
+    for row in partner_net_positions(db):
+        amount = row["amount"]
+        if not isinstance(amount, Decimal):
+            amount = Decimal(str(amount))
+        absolute = abs(amount)
+        formatted = f"{absolute:,.2f}".rstrip("0").rstrip(".")
+        if amount < 0:
+            labels.append(f"We owe {row['name']}: {formatted} {row['currency']}")
+        elif amount > 0:
+            labels.append(f"{row['name']} owes us: {formatted} {row['currency']}")
+        else:
+            labels.append(f"{row['name']}: settled")
+    return labels

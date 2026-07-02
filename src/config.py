@@ -42,3 +42,61 @@ def rates_file() -> Path:
 
 def rate_stale_hours() -> int:
     return int(os.getenv("RATE_STALE_HOURS", "24"))
+
+
+def alert_pending_hours() -> int:
+    return int(os.getenv("ALERT_PENDING_HOURS", "24"))
+
+
+def ops_chat_id() -> int | None:
+    return optional_int("OPS_CHAT_ID")
+
+
+def daily_report_time() -> str:
+    return os.getenv("DAILY_REPORT_TIME", "").strip()
+
+
+def alert_push_interval_minutes() -> int:
+    return int(os.getenv("ALERT_PUSH_INTERVAL_MINUTES", "0"))
+
+
+def backup_push_interval_hours() -> int:
+    return int(os.getenv("BACKUP_PUSH_INTERVAL_HOURS", "0"))
+
+
+def backup_retention_days() -> int:
+    return int(os.getenv("BACKUP_RETENTION_DAYS", "30"))
+
+
+def backup_max_age_hours() -> int:
+    return int(os.getenv("BACKUP_MAX_AGE_HOURS", "0"))
+
+
+def backup_dir() -> Path:
+    return Path(os.getenv("BACKUP_DIR", "data/backups"))
+
+
+def remote_backup_dir() -> Path | None:
+    raw = os.getenv("REMOTE_BACKUP_DIR", "").strip()
+    return Path(raw) if raw else None
+
+
+def export_dir() -> Path:
+    return Path(os.getenv("EXPORT_DIR", "data/exports"))
+
+
+def billing_status() -> str:
+    return os.getenv("BILLING_STATUS", "trial")
+
+
+def billing_plan() -> str:
+    return os.getenv("BILLING_PLAN", "operator")
+
+
+def billing_period_end() -> str:
+    return os.getenv("BILLING_PERIOD_END", "").strip()
+
+
+def optional_int(name: str) -> int | None:
+    raw = os.getenv(name, "").strip()
+    return int(raw) if raw else None

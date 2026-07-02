@@ -42,16 +42,20 @@ class RateStore:
         count = self.db.conn.execute("SELECT COUNT(*) FROM rates").fetchone()[0]
         if count:
             return
-        if self.legacy_json_path and self.legacy_json_path.exists():
-            quotes = {
-                key: quote_from_json(value)
-                for key, value in json.loads(self.legacy_json_path.read_text(encoding="utf-8")).items()
-            }
-        else:
-            quotes = seed_quotes()
-        for quote in quotes.values():
-            self._upsert(quote, history=False)
-        self.db.conn.commit()
+        try:
+            if self.legacy_json_path and self.legacy_json_path.exists():
+                quotes = {
+                    key: quote_from_json(value)
+                    for key, value in json.loads(self.legacy_json_path.read_text(encoding="utf-8")).items()
+                }
+            else:
+                quotes = seed_quotes()
+            for quote in quotes.values():
+                self._upsert(quote, history=False)
+            self.db.conn.commit()
+        except Exception:
+            self.db.conn.rollback()
+            raise
 
     def load(self) -> dict[str, RateQuote]:
         rows = self.db.conn.execute(
@@ -86,18 +90,22 @@ class RateStore:
             updated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
             note=note,
         )
-        self._upsert(quote, history=True)
-        self.db.conn.commit()
-        audit.log(
-            self.db,
-            actor_id=actor_id,
-            action="rate.update",
-            entity_type="rate",
-            entity_id=key,
-            before=quote_to_json(current) if current else None,
-            after=quote_to_json(quote),
-        )
-        return quote
+        try:
+            self._upsert(quote, history=True)
+            audit.log(
+                self.db,
+                actor_id=actor_id,
+                action="rate.update",
+                entity_type="rate",
+                entity_id=key,
+                before=quote_to_json(current) if current else None,
+                after=quote_to_json(quote),
+            )
+            self.db.conn.commit()
+            return quote
+        except Exception:
+            self.db.conn.rollback()
+            raise
 
     def _upsert(self, quote: RateQuote, history: bool) -> None:
         self.db.conn.execute(

@@ -1,0 +1,14 @@
+services:
+  borderledger:
+    build: .
+    env_file:
+      - .env
+    restart: unless-stopped
+    volumes:
+      - borderledger-data:/data
+      # Managed deployments can mount encrypted remote storage here and set
+      # REMOTE_BACKUP_DIR=/remote-backups in .env.
+      # - /mnt/borderledger-remote-backups:/remote-backups
+
+volumes:
+  borderledger-data:

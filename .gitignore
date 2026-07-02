@@ -6,3 +6,5 @@ __pycache__/
 data/rates.json
 data/*.db
 data/*.db-*
+data/backups/
+data/exports/
